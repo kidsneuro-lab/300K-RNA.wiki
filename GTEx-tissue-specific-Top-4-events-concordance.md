@@ -187,25 +187,25 @@
 ```
 </details>
 
-## Preparation of data analysis environment
+# Preparation of data analysis environment
 
-### Step 1 - Create a new
+## Step 1 - Create a new
 * Google compute instance (allocate an external 200Gb disk)
 * Google cloud storage
 * New BigQuery dataset. You may call it `intropolis`
 
-### Step 2 - Copy files to cloud storage bucket ###
+## Step 2 - Copy files to cloud storage bucket
 
 Ensure these are un-gzipped
 
-### Step 3 - Copy table definition files to Google compute instance ###
+## Step 3 - Copy table definition files to Google compute instance ###
 * tmp_300krna_definition
 * tmp_gtexv2_junc_definition
 * tmp_gtexv2_samples_definition
 
 Note: Ensure compute instance has access to cloud storage bucket and bigquery (You'll have to enable to API when creating the instance)
 
-### Step 4 - Load GTEx splice junctions into BigQuery ###
+## Step 4 - Load GTEx splice junctions into BigQuery ###
 
 Create external table
 ```shell
@@ -247,7 +247,7 @@ Drop external table
 DROP TABLE `k-rna-340204.intropolis.gtexv2_junc_tmp`;
 ```
 
-### Step 5 - Load GTEx sample definitions into BigQuery ###
+## Step 5 - Load GTEx sample definitions into BigQuery ###
 Create external table
 ```shell
 bq mk \
@@ -272,7 +272,7 @@ Drop external table
 DROP TABLE `k-rna-340204.intropolis.gtexv2_samples_tmp`;
 ```
 
-### Step 6 - Load 300k-rna dataset into BigQuery ###
+## Step 6 - Load 300k-rna dataset into BigQuery ###
 ```shell
 bq mk \
   --external_table_definition=tmp_300krna_definition \
