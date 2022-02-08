@@ -312,7 +312,8 @@ SELECT
   transcript_type,
   'chr' || `chr` AS chromosome,
   CASE WHEN strand = '+' THEN donor_pos ELSE acceptor_pos END AS sj_start,
-  CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end
+  CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end,
+  FARM_FINGERPRINT(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos) AS sj_event_key
 FROM `k-rna-340204.intropolis.300krna_tmp`;
 ```
 
@@ -320,8 +321,66 @@ Drop external table
 ```sql
 DROP TABLE `k-rna-340204.intropolis.300krna_tmp`;
 ```
+## Step 7 - Create long version of junctions table
+
+Note: This creates a table outlining Summarised sample counts per tissue/splice junction
+
+```sql
+CREATE TABLE `k-rna-340204.intropolis.tissue_rna_sj_count_long`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+WITH SAMPLES_INFO AS (
+  SELECT GS.TISSUE, rail_id
+    FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id
+), JUNC_INFO AS (
+   SELECT GJ.snaptron_id, GJ.chromosome, GJ.sj_start, GJ.sj_end, GJ.strand, GJ.annotated, GJ.left_motif, GJ.right_motif, rail_id
+     FROM  `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id) as rail_id
+)
+SELECT SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand, COUNT(*) AS sample_count
+    FROM SAMPLES_INFO SI, JUNC_INFO JI
+  WHERE SI.rail_id = JI.rail_id
+  GROUP BY SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand;
+```
+
+| Row | TISSUE         | chromosome | sj_start | sj_end  | strand | sample_count |
+|-----|----------------|------------|----------|---------|--------|--------------|
+| 1   | BLOOD          | chr4       | 852480   | 855042  | ?      | 1            |
+| 2   | THYROID        | chr4       | 1246720  | 1246752 | -      | 1            |
+| 3   | SALIVARY_GLAND | chr4       | 919552   | 919588  | -      | 1            |
+| 4   | BRAIN          | chr4       | 658944   | 662092  | -      | 5            |
+| 5   | THYROID        | chr4       | 987136   | 987174  | -      | 1            |
+| 6   | BLOOD_VESSEL   | chr4       | 987136   | 987174  | -      | 1            |
+| 7   | ESOPHAGUS      | chr4       | 987136   | 987174  | -      | 1            |
+| 8   | HEART          | chr4       | 987136   | 1002325 | -      | 1            |
+| 9   | LUNG           | chr4       | 987136   | 994730  | -      | 1            |
+| 10  | BONE_MARROW    | chr4       | 201216   | 201634  | +      |            1 |
 
 # Analyse Tissue specific splice junctions expressions
+
+## Obtain tissue specific events for each splice junctions ranked by sample counts
+```sql
+CREATE TABLE `k-rna-340204.intropolis.300krna_tissue_sj_count_long`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT rna300.*,
+       sj.TISSUE,
+       COALESCE(sj.sample_count, 0) AS tissue_sample_count,
+       FARM_FINGERPRINT(rna300.splice_site_pos || '-' || rna300.tx_id || '-' || rna300.ss_type || '-' || sj.TISSUE) AS tissue_junction_key,
+       ROW_NUMBER() OVER (PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, sj.TISSUE ORDER BY COALESCE(sj.sample_count, 0) DESC) AS tissue_sample_count_rank,
+       COUNT(1) OVER (PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, sj.TISSUE) AS tissue_sample_count_max_rank
+  FROM `k-rna-340204.intropolis.300krna` rna300
+LEFT JOIN  `k-rna-340204.intropolis.tissue_rna_sj_count_long` sj
+  ON rna300.chromosome = sj.chromosome
+  AND rna300.sj_start = sj.sj_start
+  AND rna300.sj_end = sj.sj_end
+  AND rna300.strand = sj.strand
+ WHERE rna300.in_gtex = TRUE
+  AND rna300.canonical = 1
+  AND rna300.splicing_event_class != 'normal splicing';
+```
+
 ## Prepare analysis tables
 ```sql
 CREATE TABLE `k-rna-340204.intropolis.tissue_rna_sj_count`
