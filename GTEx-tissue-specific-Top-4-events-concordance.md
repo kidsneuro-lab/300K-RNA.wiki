@@ -1,0 +1,274 @@
+# Pre-requisities
+## Data sources
+* http://snaptron.cs.jhu.edu/data/gtexv2/junctions.bgz (table definition: tmp_gtexv2_junc_definition)
+* http://snaptron.cs.jhu.edu/data/gtexv2/samples.groups.tsv (table definition: tmp_gtexv2_samples_definition)
+
+## Table definitions (for creating an external table in BigQuery)
+
+<details>
+  <summary>tmp_300krna_definition</summary>
+
+```json
+{
+  "csvOptions": {
+    "allowJaggedRows": false,
+    "allowQuotedNewlines": false,
+    "encoding": "UTF-8",
+    "fieldDelimiter": "\t",
+    "quote": "\"",
+    "skipLeadingRows": 1
+  },
+  "schema": {
+    "fields": [
+        {"name": "splice_site_pos", "type": "INTEGER"},
+        {"name": "gene_name", "type": "STRING"},
+        {"name": "tx_id", "type": "STRING"},
+        {"name": "canonical", "type": "INTEGER"},
+        {"name": "ss_type", "type": "STRING"},
+        {"name": "exon_no", "type": "INTEGER"},
+        {"name": "strand", "type": "STRING"},
+        {"name": "splicing_event_class", "type": "STRING"},
+        {"name": "event_rank", "type": "INTEGER"},
+        {"name": "in_gtex", "type": "BOOL"},
+        {"name": "in_sra", "type": "BOOL"},
+        {"name": "missplicing_inframe", "type": "STRING"},
+        {"name": "gtex_sample_count", "type": "INTEGER"},
+        {"name": "sra_sample_count", "type": "INTEGER"},
+        {"name": "sample_count", "type": "INTEGER"},
+        {"name": "skipped_exons_count", "type": "INTEGER"},
+        {"name": "skipped_exons_id", "type": "STRING"},
+        {"name": "cryptic_distance", "type": "INTEGER"},
+        {"name": "chr", "type": "STRING"},
+        {"name": "donor_pos", "type": "INTEGER"},
+        {"name": "acceptor_pos", "type": "INTEGER"},
+        {"name": "assembly", "type": "STRING"},
+        {"name": "transcript_type", "type": "STRING"}
+    ]
+  },
+  "sourceFormat": "CSV",
+  "sourceUris": [
+    "gs://intropolis/300KRNA.tsv"
+  ]
+}
+```
+</details>
+
+<details>
+  <summary>tmp_gtexv2_junc_definition</summary>
+
+```json
+{
+  "csvOptions": {
+    "allowJaggedRows": false,
+    "allowQuotedNewlines": false,
+    "encoding": "UTF-8",
+    "fieldDelimiter": "\t",
+    "quote": "\"",
+    "skipLeadingRows": 0
+  },
+  "schema": {
+    "fields": [
+      {
+        "name": "snaptron_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "chromosome",
+        "type": "STRING"
+      },
+      {
+        "name": "start",
+        "type": "INTEGER"
+      },
+      {
+        "name": "end",
+        "type": "INTEGER"
+      },
+      {
+        "name": "length",
+        "type": "INTEGER"
+      },
+      {
+        "name": "strand",
+        "type": "STRING"
+      },
+      {
+        "name": "annotated",
+        "type": "INTEGER"
+      },
+      {
+        "name": "left_motif",
+        "type": "STRING"
+      },
+      {
+        "name": "right_motif",
+        "type": "STRING"
+      },
+      {
+        "name": "left_annotated",
+        "type": "STRING"
+      },
+      {
+        "name": "right_annotated",
+        "type": "STRING"
+      },
+      {
+        "name": "samples",
+        "type": "STRING"
+      },
+      {
+        "name": "samples_count",
+        "type": "INTEGER"
+      },
+      {
+        "name": "coverage_sum",
+        "type": "INTEGER"
+      },
+      {
+        "name": "coverage_avg",
+        "type": "FLOAT"
+      },
+      {
+        "name": "coverage_median",
+        "type": "FLOAT"
+      },
+      {
+        "name": "source_dataset_id",
+        "type": "INTEGER"
+      }
+    ]
+  },
+  "sourceFormat": "CSV",
+  "sourceUris": [
+    "gs://intropolis/junctions.tsv"
+  ]
+}
+```
+</details>
+
+<details>
+  <summary>tmp_gtexv2_samples_definition</summary>
+
+```json
+{
+  "csvOptions": {
+    "allowJaggedRows": false,
+    "allowQuotedNewlines": false,
+    "encoding": "UTF-8",
+    "fieldDelimiter": "\t",
+    "quote": "\"",
+    "skipLeadingRows": 1
+  },
+  "schema": {
+    "fields": [
+      {
+        "name": "TISSUE",
+        "type": "STRING"
+      },
+      {
+        "name": "Description",
+        "type": "STRING"
+      },
+      {
+        "name": "num_samples",
+        "type": "INTEGER"
+      },
+      {
+        "name": "rail_ids",
+        "type": "STRING"
+      }
+    ]
+  },
+  "sourceFormat": "CSV",
+  "sourceUris": [
+    "gs://intropolis/samples.groups.tsv"
+  ]
+}
+```
+</details>
+
+## Preparation of data analysis environment
+
+### Step 1 - Create a new
+* Google compute instance (allocate an external 200Gb disk)
+* Google cloud storage
+* New BigQuery dataset. You may call it `intropolis`
+
+### Step 2 - Copy files to cloud storage bucket ###
+
+Ensure these are un-gzipped
+
+### Step 3 - Copy table definition files to Google compute instance ###
+* tmp_300krna_definition
+* tmp_gtexv2_junc_definition
+* tmp_gtexv2_samples_definition
+
+Note: Ensure compute instance has access to cloud storage bucket and bigquery (You'll have to enable to API when creating the instance)
+
+### Step 4 - Load GTEx splice junctions into BigQuery ###
+
+Create external table
+```shell
+bq mk \
+  --external_table_definition=tmp_gtexv2_junc_definition \
+  intropolis.gtexv2_junc_tmp
+```
+
+Create a BigQuery data table based on the external table
+```sql
+CREATE TABLE `k-rna-340204.intropolis.gtexv2_junc`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT 
+  snaptron_id,
+  chromosome,
+  start AS sj_start,
+  `end` AS sj_end,
+  `length` AS sj_length,
+  strand,
+  annotated,
+  left_motif,
+  right_motif,
+  left_annotated,
+  right_annotated,
+  SPLIT(SUBSTR(REGEXP_REPLACE(samples, r'(,)(\d+):\d+', '\\1\\2'), 2), ',') AS rail_id,
+  SPLIT(SUBSTR(REGEXP_REPLACE(samples, r'(,)\d+:(\d+)', '\\1\\2'), 2), ',') AS rail_id_count,
+  samples_count,
+  coverage_sum,
+  coverage_avg,
+  coverage_median,
+  source_dataset_id
+FROM `k-rna-340204.intropolis.gtexv2_junc_tmp`;
+```
+
+Drop external table
+```sql
+DROP TABLE `k-rna-340204.intropolis.gtexv2_junc_tmp`;
+```
+
+### Step 4 - Load GTEx sample definitions into BigQuery ###
+Create external table
+```shell
+bq mk \
+  --external_table_definition=tmp_300krna_definition \
+  intropolis.300krna_tmp
+```
+
+Create a BigQuery data table based on the external table
+```sql
+CREATE TABLE `k-rna-340204.intropolis.gtexv2_samples`
+AS
+SELECT 
+  TISSUE,
+  Description,
+  num_samples,
+  SPLIT(rail_ids,",") AS rail_id
+FROM `k-rna-340204.intropolis.gtexv2_samples_tmp`;
+```
+
+Drop external table
+```sql
+DROP TABLE `k-rna-340204.intropolis.gtexv2_samples_tmp`;
+```
+
