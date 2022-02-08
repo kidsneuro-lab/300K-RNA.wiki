@@ -2,6 +2,7 @@
 ## Data sources
 * http://snaptron.cs.jhu.edu/data/gtexv2/junctions.bgz (table definition: tmp_gtexv2_junc_definition)
 * http://snaptron.cs.jhu.edu/data/gtexv2/samples.groups.tsv (table definition: tmp_gtexv2_samples_definition)
+* 300KRNA.tsv (table definition: tmp_300krna_definition)
 
 ## Table definitions (for creating an external table in BigQuery)
 
@@ -318,4 +319,46 @@ FROM `k-rna-340204.intropolis.300krna_tmp`;
 Drop external table
 ```sql
 DROP TABLE `k-rna-340204.intropolis.300krna_tmp`;
+```
+
+# Analyse Tissue specific splice junctions expressions
+## Prepare analysis tables
+```sql
+CREATE TABLE `k-rna-340204.intropolis.tissue_rna_sj_count`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+WITH SAMPLES_INFO AS (
+  SELECT GS.TISSUE, rail_id
+    FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id
+), JUNC_INFO AS (
+   SELECT GJ.snaptron_id, GJ.chromosome, GJ.sj_start, GJ.sj_end, GJ.strand, GJ.annotated, GJ.left_motif, GJ.right_motif, rail_id
+     FROM  `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id) as rail_id
+)
+SELECT * FROM (
+  SELECT SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand, COUNT(*) AS sample_count
+    FROM SAMPLES_INFO SI, JUNC_INFO JI
+  WHERE SI.rail_id = JI.rail_id
+  GROUP BY SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand
+)
+PIVOT
+(
+  MAX(sample_count) AS sample_count
+  FOR TISSUE IN ('SPLEEN','FALLOPIAN_TUBE','SKIN','LIVER','VAGINA','BLOOD','KIDNEY','NERVE','STOMACH','BREAST','BRAIN','PITUITARY','ADRENAL_GLAND','BONE_MARROW','COLON','SALIVARY_GLAND','STUDY_NA','MUSCLE','LUNG','PROSTATE','ADIPOSE_TISSUE','ESOPHAGUS','THYROID','PANCREAS','SMALL_INTESTINE','UTERUS','CERVIX_UTERI','OVARY','BLOOD_VESSEL','HEART','BLADDER','TESTIS')
+);
+```
+
+```sql
+CREATE TABLE `k-rna-340204.intropolis.300krna_per_tissue`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT rna300.*,
+       sj.sample_count_SPLEEN, sj.sample_count_FALLOPIAN_TUBE, sj.sample_count_SKIN, sj.sample_count_LIVER, sj.sample_count_VAGINA, sj.sample_count_BLOOD, sj.sample_count_KIDNEY, sj.sample_count_NERVE, sj.sample_count_STOMACH, sj.sample_count_BREAST, sj.sample_count_BRAIN, sj.sample_count_PITUITARY, sj.sample_count_ADRENAL_GLAND, sj.sample_count_BONE_MARROW, sj.sample_count_COLON, sj.sample_count_SALIVARY_GLAND, sj.sample_count_STUDY_NA, sj.sample_count_MUSCLE, sj.sample_count_LUNG, sj.sample_count_PROSTATE, sj.sample_count_ADIPOSE_TISSUE, sj.sample_count_ESOPHAGUS, sj.sample_count_THYROID, sj.sample_count_PANCREAS, sj.sample_count_SMALL_INTESTINE, sj.sample_count_UTERUS, sj.sample_count_CERVIX_UTERI, sj.sample_count_OVARY, sj.sample_count_BLOOD_VESSEL, sj.sample_count_HEART, sj.sample_count_BLADDER, sj.sample_count_TESTIS
+  FROM `k-rna-340204.intropolis.300krna` rna300
+LEFT JOIN  `k-rna-340204.intropolis.tissue_rna_sj_count` sj
+  ON rna300.chromosome = sj.chromosome
+  AND rna300.sj_start = sj.sj_start
+  AND rna300.sj_end = sj.sj_end
+  AND rna300.strand = sj.strand;
 ```
