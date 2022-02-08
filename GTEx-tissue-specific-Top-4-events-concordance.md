@@ -247,7 +247,7 @@ Drop external table
 DROP TABLE `k-rna-340204.intropolis.gtexv2_junc_tmp`;
 ```
 
-### Step 4 - Load GTEx sample definitions into BigQuery ###
+### Step 5 - Load GTEx sample definitions into BigQuery ###
 Create external table
 ```shell
 bq mk \
@@ -272,3 +272,50 @@ Drop external table
 DROP TABLE `k-rna-340204.intropolis.gtexv2_samples_tmp`;
 ```
 
+### Step 6 - Load 300k-rna dataset into BigQuery ###
+```shell
+bq mk \
+  --external_table_definition=tmp_300krna_definition \
+  intropolis.300krna_tmp
+```
+
+Create a BigQuery data table based on the external table
+```sql
+CREATE TABLE `k-rna-340204.intropolis.300krna`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT 
+  splice_site_pos,
+  gene_name,
+  tx_id,
+  canonical,
+  ss_type,
+  exon_no,
+  strand,
+  splicing_event_class,
+  event_rank,
+  in_gtex,
+  in_sra,
+  missplicing_inframe,
+  gtex_sample_count,
+  sra_sample_count,
+  sample_count,
+  skipped_exons_count,
+  skipped_exons_id,
+  cryptic_distance,
+  `chr`,
+  donor_pos,
+  acceptor_pos,
+  assembly,
+  transcript_type,
+  'chr' || `chr` AS chromosome,
+  CASE WHEN strand = '+' THEN donor_pos ELSE acceptor_pos END AS sj_start,
+  CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end
+FROM `k-rna-340204.intropolis.300krna_tmp`;
+```
+
+Drop external table
+```sql
+DROP TABLE `k-rna-340204.intropolis.300krna_tmp`;
+```
