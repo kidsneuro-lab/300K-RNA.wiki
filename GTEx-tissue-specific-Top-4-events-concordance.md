@@ -313,6 +313,7 @@ SELECT
   'chr' || `chr` AS chromosome,
   CASE WHEN strand = '+' THEN donor_pos ELSE acceptor_pos END AS sj_start,
   CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end,
+  FARM_FINGERPRINT(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr`) AS sj_pos_key,
   FARM_FINGERPRINT(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos) AS sj_event_key
 FROM `k-rna-340204.intropolis.300krna_tmp`;
 ```
