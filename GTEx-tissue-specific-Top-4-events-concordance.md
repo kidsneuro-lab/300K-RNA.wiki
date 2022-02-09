@@ -313,8 +313,8 @@ SELECT
   'chr' || `chr` AS chromosome,
   CASE WHEN strand = '+' THEN donor_pos ELSE acceptor_pos END AS sj_start,
   CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end,
-  SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr`) AS sj_pos_key,
-  SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos) AS sj_event_key
+  TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr`)) AS sj_pos_key,
+  TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos)) AS sj_event_key
 FROM `k-rna-340204.intropolis.300krna_tmp`;
 ```
 
@@ -368,7 +368,7 @@ AS
 SELECT rna300.*,
        sj.TISSUE,
        COALESCE(sj.sample_count, 0) AS tissue_sample_count,
-       SHA1(rna300.splice_site_pos || '-' || rna300.tx_id || '-' || rna300.ss_type || '-' || `chr` || '-' || sj.TISSUE) AS tissue_junction_key,
+       TO_BASE64(SHA1(rna300.splice_site_pos || '-' || rna300.tx_id || '-' || rna300.ss_type || '-' || `chr` || '-' || sj.TISSUE)) AS tissue_junction_key,
        ROW_NUMBER() OVER (PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE ORDER BY COALESCE(sj.sample_count, 0) DESC) AS tissue_sample_count_rank,
        COUNT(1) OVER (PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE) AS tissue_sample_count_max_rank
   FROM `k-rna-340204.intropolis.300krna` rna300
