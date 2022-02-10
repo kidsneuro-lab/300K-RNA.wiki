@@ -340,6 +340,22 @@ SELECT
   TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr`)) AS sj_pos_key,
   TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos)) AS sj_event_key
 FROM `k-rna-340204.intropolis.300krna_tmp`;
+
+CREATE TABLE `k-rna-340204.intropolis.300krna_sj_count`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT rna300.*,
+       sj.min_junc_count,
+       sj.avg_junc_count,
+       sj.med_junc_count,
+       sj.max_junc_count
+  FROM `k-rna-340204.intropolis.300krna` rna300
+LEFT JOIN `k-rna-340204.intropolis.gtexv2_junc_stats` sj
+  ON rna300.chromosome = sj.chromosome
+  AND rna300.sj_start = sj.sj_start
+  AND rna300.sj_end = sj.sj_end
+  AND rna300.strand = sj.strand;
 ```
 
 Drop external table
