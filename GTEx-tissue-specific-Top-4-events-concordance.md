@@ -327,35 +327,76 @@ DROP TABLE `k-rna-340204.intropolis.300krna_tmp`;
 Note: This creates a table outlining Summarised sample counts per tissue/splice junction
 
 ```sql
+CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_samples_unnest`
+CLUSTER BY
+  rail_id
+AS
+SELECT GS.TISSUE, rail_id
+    FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id;
+
+DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`;
+DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p2`;
+
+CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`
+PARTITION BY
+  RANGE_BUCKET(key, GENERATE_ARRAY(0, 200000, 40000000))
+AS
+SELECT ROW_NUMBER() OVER() AS key, GJ.snaptron_id, GJ.chromosome, GJ.sj_start, GJ.sj_end, GJ.strand, GJ.annotated, GJ.left_motif, GJ.right_motif, rail_id, 
+FROM  `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id) as rail_id;
+
+CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p2`
+PARTITION BY
+  RANGE_BUCKET(key, GENERATE_ARRAY(0, 200000, 40000000))
+AS
+SELECT ROW_NUMBER() OVER() AS key, rail_id_junc_count
+FROM  `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id_junc_count) as rail_id_junc_count;
+
+CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest`
+CLUSTER BY
+  rail_id
+AS
+SELECT P1.snaptron_id, P1.chromosome, P1.sj_start, P1.sj_end, P1.strand, P1.annotated, P1.left_motif, P1.right_motif, P1.rail_id, P2.rail_id_junc_count
+FROM `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1` P1
+JOIN `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p2` P2
+USING(key);
+
 CREATE TABLE `k-rna-340204.intropolis.tissue_rna_sj_count_long`
 CLUSTER BY
   chromosome, sj_start, sj_end
 AS
-WITH SAMPLES_INFO AS (
-  SELECT GS.TISSUE, rail_id
-    FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id
-), JUNC_INFO AS (
-   SELECT GJ.snaptron_id, GJ.chromosome, GJ.sj_start, GJ.sj_end, GJ.strand, GJ.annotated, GJ.left_motif, GJ.right_motif, rail_id
-     FROM  `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id) as rail_id
-)
-SELECT SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand, COUNT(*) AS sample_count
-    FROM SAMPLES_INFO SI, JUNC_INFO JI
-  WHERE SI.rail_id = JI.rail_id
-  GROUP BY SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand;
+SELECT SI.TISSUE, 
+       JI.chromosome, 
+       JI.sj_start, 
+       JI.sj_end, 
+       JI.strand,
+       MIN(JI.rail_id_junc_count) min_junc_count,
+       AVG(JI.rail_id_junc_count) avg_junc_count,
+       MAX(JI.rail_id_junc_count) max_junc_count,
+       COUNT(*) AS sample_count
+FROM `k-rna-340204.intropolis.tmp_gtexv2_samples_unnest` SI
+JOIN `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest` JI
+USING(rail_id)
+GROUP BY SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand;
+
+DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_samples_unnest`;
+DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`;
+DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p2`;
+DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest`;
 ```
 
-| Row | TISSUE         | chromosome | sj_start | sj_end  | strand | sample_count |
-|-----|----------------|------------|----------|---------|--------|--------------|
-| 1   | BLOOD          | chr4       | 852480   | 855042  | ?      | 1            |
-| 2   | THYROID        | chr4       | 1246720  | 1246752 | -      | 1            |
-| 3   | SALIVARY_GLAND | chr4       | 919552   | 919588  | -      | 1            |
-| 4   | BRAIN          | chr4       | 658944   | 662092  | -      | 5            |
-| 5   | THYROID        | chr4       | 987136   | 987174  | -      | 1            |
-| 6   | BLOOD_VESSEL   | chr4       | 987136   | 987174  | -      | 1            |
-| 7   | ESOPHAGUS      | chr4       | 987136   | 987174  | -      | 1            |
-| 8   | HEART          | chr4       | 987136   | 1002325 | -      | 1            |
-| 9   | LUNG           | chr4       | 987136   | 994730  | -      | 1            |
-| 10  | BONE_MARROW    | chr4       | 201216   | 201634  | +      |            1 |
+| TISSUE | chromosome | sj_start |  sj_end  | strand | min_junc_count |   avg_junc_count   | max_junc_count | sample_count |   |
+|:------:|:----------:|:--------:|:--------:|:------:|:--------------:|:------------------:|:--------------:|:------------:|:-:|
+| LUNG   | chr1       | 8866532  | 8867116  | -      | 1              | 85.0               | 5749           | 133          |   |
+| LUNG   | chr1       | 3507027  | 3507794  | -      | 1              | 37.0               | 1921           | 272          |   |
+| LUNG   | chr1       | 5865373  | 5866372  | -      | 1              | 37.5               | 405            | 120          |   |
+| LUNG   | chr1       | 9265237  | 9267375  | +      | 1              | 51.5               | 3032           | 166          |   |
+| LUNG   | chr1       | 6651603  | 6652828  | -      | 1              | 41.0382848392037   | 1764           | 653          |   |
+| LUNG   | chr1       | 7837150  | 7842671  | +      | 1              | 38.270897832817354 | 3309           | 646          |   |
+| LUNG   | chr1       | 3829998  | 3831045  | -      | 1              | 36.240428790199076 | 4097           | 653          |   |
+| LUNG   | chr1       | 8337993  | 8339492  | +      | 1              | 28.958949096880133 | 1026           | 609          |   |
+| LUNG   | chr1       | 9716620  | 9716969  | +      | 1              | 29.988235294117658 | 1070           | 340          |   |
+| LUNG   | chr1       | 8000729  | 8003958  | +      | 1              | 36.87500000000001  | 1584           | 136          |   |
+| LUNG   | chr1       | 9740775  | 9741093  | -      | 1              | 224.62500000000006 | 30322          | 152          |   |
 
 # Analyse Tissue specific splice junctions expressions
 
