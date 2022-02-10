@@ -234,7 +234,7 @@ SELECT
   left_annotated,
   right_annotated,
   SPLIT(SUBSTR(REGEXP_REPLACE(samples, r'(,)(\d+):\d+', '\\1\\2'), 2), ',') AS rail_id,
-  SPLIT(SUBSTR(REGEXP_REPLACE(samples, r'(,)\d+:(\d+)', '\\1\\2'), 2), ',') AS rail_id_junc_count,
+  ARRAY(SELECT CAST(num AS INT64) FROM UNNEST(SPLIT(SUBSTR(REGEXP_REPLACE(samples, r'(,)\d+:(\d+)', '\\1\\2'), 2), ',')) num) AS rail_id_junc_count,
   samples_count,
   coverage_sum,
   coverage_avg,
