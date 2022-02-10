@@ -241,6 +241,30 @@ SELECT
   coverage_median,
   source_dataset_id
 FROM `k-rna-340204.intropolis.gtexv2_junc_tmp`;
+
+-- Summary stats for each junction
+CREATE TABLE `k-rna-340204.intropolis.gtexv2_junc_stats`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT GJ.snaptron_id,
+       GJ.chromosome,
+       GJ.sj_start,
+       GJ.sj_end,
+       GJ.sj_length,
+       GJ.strand,
+       GJ.annotated,
+       GJ.left_motif,
+       GJ.right_motif,
+       GJ.left_annotated,
+       GJ.right_annotated, 
+       MIN(rail_id_junc_count) min_junc_count,
+       AVG(rail_id_junc_count) avg_junc_count,
+       GJ.coverage_median AS med_junc_count,
+       MAX(rail_id_junc_count) max_junc_count,
+       COUNT(*) AS sample_count
+  FROM `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id_junc_count) AS rail_id_junc_count
+GROUP BY GJ.snaptron_id, GJ.chromosome, GJ.sj_start, GJ.sj_end, GJ.sj_length, GJ.strand, GJ.annotated, GJ.left_motif, GJ.right_motif, GJ.left_annotated, GJ.right_annotated, GJ.coverage_median;
 ```
 
 Drop external table
