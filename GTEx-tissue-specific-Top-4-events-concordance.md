@@ -438,6 +438,15 @@ DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest`;
 | LUNG   | chr1       | 8000729  | 8003958  | +      | 1              | 36.87500000000001  | 1584           | 136          |   |
 | LUNG   | chr1       | 9740775  | 9741093  | -      | 1              | 224.62500000000006 | 30322          | 152          |   |
 
+## Step 8 - Create list of tissues
+
+```sql
+CREATE TABLE `k-rna-340204.intropolis.300krna_tissues`
+AS
+SELECT DISTINCT TISSUE 
+  FROM `k-rna-340204.intropolis.tissue_rna_sj_count_long`;
+```
+
 # Analyse Tissue specific splice junctions expressions
 
 ## Obtain tissue specific events for each splice junctions ranked by sample counts
