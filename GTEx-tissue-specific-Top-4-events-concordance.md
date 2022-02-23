@@ -2,7 +2,8 @@
 ## Data sources
 * http://snaptron.cs.jhu.edu/data/gtexv2/junctions.bgz (table definition: tmp_gtexv2_junc_definition)
 * http://snaptron.cs.jhu.edu/data/gtexv2/samples.groups.tsv (table definition: tmp_gtexv2_samples_definition)
-* 300KRNA.tsv (table definition: tmp_300krna_definition)
+* 300KRNA.tsv (table definition: tmp_300krna_definition / ensembl)
+* 300KRNA_refseq.tsv (table definition: tmp_300krna_definition / refseq)
 
 ## Table definitions (for creating an external table in BigQuery)
 
@@ -395,7 +396,8 @@ LEFT JOIN `k-rna-340204.intropolis.gtexv2_junc_stats` sj
 
 Drop external table
 ```sql
-DROP TABLE `k-rna-340204.intropolis.300krna_tmp`;
+DROP TABLE `k-rna-340204.intropolis.300krna_ensembl_tmp`;
+DROP TABLE `k-rna-340204.intropolis.300krna_refseq_tmp`;
 ```
 ## Step 7 - Create long version of junctions table
 
