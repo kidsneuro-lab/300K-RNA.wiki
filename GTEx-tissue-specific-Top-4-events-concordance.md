@@ -276,8 +276,8 @@ DROP TABLE `k-rna-340204.intropolis.gtexv2_junc_tmp`;
 Create external table
 ```shell
 bq mk \
-  --external_table_definition=tmp_300krna_definition \
-  intropolis.300krna_tmp
+  --external_table_definition=tmp_gtexv2_samples_definition \
+  intropolis.gtexv2_samples_tmp
 ```
 
 Create a BigQuery data table based on the external table
@@ -301,7 +301,11 @@ DROP TABLE `k-rna-340204.intropolis.gtexv2_samples_tmp`;
 ```shell
 bq mk \
   --external_table_definition=tmp_300krna_definition \
-  intropolis.300krna_tmp
+  intropolis.300krna_ensembl_tmp
+
+bq mk \
+  --external_table_definition=tmp_300krna_refseq_definition \
+  intropolis.300krna_refseq_tmp
 ```
 
 Create a BigQuery data table based on the external table
@@ -339,7 +343,38 @@ SELECT
   CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end,
   TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr`)) AS sj_pos_key,
   TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos)) AS sj_event_key
-FROM `k-rna-340204.intropolis.300krna_tmp`;
+FROM `k-rna-340204.intropolis.300krna_ensembl_tmp`
+UNION ALL 
+SELECT 
+  splice_site_pos,
+  gene_name,
+  tx_id,
+  canonical,
+  ss_type,
+  exon_no,
+  strand,
+  splicing_event_class,
+  event_rank,
+  in_gtex,
+  in_sra,
+  missplicing_inframe,
+  gtex_sample_count,
+  sra_sample_count,
+  sample_count,
+  skipped_exons_count,
+  skipped_exons_id,
+  cryptic_distance,
+  `chr`,
+  donor_pos,
+  acceptor_pos,
+  assembly,
+  transcript_type,
+  'chr' || `chr` AS chromosome,
+  CASE WHEN strand = '+' THEN donor_pos ELSE acceptor_pos END AS sj_start,
+  CASE WHEN strand = '+' THEN acceptor_pos ELSE donor_pos END AS sj_end,
+  TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr`)) AS sj_pos_key,
+  TO_BASE64(SHA1(splice_site_pos || '-' || tx_id || '-' || ss_type || '-' || `chr` || '-' || donor_pos || '-' || acceptor_pos)) AS sj_event_key
+FROM `k-rna-340204.intropolis.300krna_refseq_tmp`;
 
 CREATE TABLE `k-rna-340204.intropolis.300krna_sj_count`
 CLUSTER BY
