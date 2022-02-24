@@ -1167,7 +1167,7 @@ CLUSTER BY
   rail_id
 AS
 SELECT GS.TISSUE, rail_id
-    FROM `k-rna-340204.intropolis.gtexv2_sample_groups` GS, UNNEST(rail_id) as rail_id;
+    FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id;
 
 CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`
 PARTITION BY
@@ -1275,7 +1275,7 @@ CLUSTER BY
 AS
 WITH SAMPLES_INFO AS (
   SELECT GS.TISSUE, rail_id
-    FROM `k-rna-340204.intropolis.gtexv2_sample_groups` GS, UNNEST(rail_id) as rail_id
+    FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id
 ), JUNC_INFO AS (
    SELECT GJ.snaptron_id, GJ.chromosome, GJ.sj_start, GJ.sj_end, GJ.strand, GJ.annotated, GJ.left_motif, GJ.right_motif, rail_id
      FROM  `k-rna-340204.intropolis.gtexv2_junc` GJ, UNNEST(rail_id) as rail_id
