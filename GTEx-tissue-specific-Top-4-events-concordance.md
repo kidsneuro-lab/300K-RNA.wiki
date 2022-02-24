@@ -1169,9 +1169,6 @@ AS
 SELECT GS.TISSUE, rail_id
     FROM `k-rna-340204.intropolis.gtexv2_sample_groups` GS, UNNEST(rail_id) as rail_id;
 
-DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`;
-DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p2`;
-
 CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`
 PARTITION BY
   RANGE_BUCKET(key, GENERATE_ARRAY(0, 200000, 40000000))
