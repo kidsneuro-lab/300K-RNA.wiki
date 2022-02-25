@@ -1319,3 +1319,36 @@ LEFT JOIN  `k-rna-340204.intropolis.tissue_rna_sj_count` sj
   AND rna300.sj_end = sj.sj_end
   AND rna300.strand = sj.strand;
 ```
+
+# Misc scripts
+
+Script to get gtexv2 samples file header names in json format
+
+```r
+library(data.table)
+library(jsonlite)
+
+x <- fread("~/Downloads/samples.tsv.gz")
+
+fields <- data.table(
+  name = colnames(x),
+  type = sapply(x, class)
+)
+
+fields[type %in% c('numeric'), type := 'FLOAT']
+fields[type %in% c('integer','integer64'), type := 'INTEGER']
+fields[type %in% c('character'), type := 'STRING']
+fields[type %in% c('logical'), type := 'BOOL']
+
+
+fields[, name := gsub("\\.","_", name)]
+fields[, name := gsub("%","pct", name)]
+fields[, name := gsub("#","no_of_", name)]
+fields[, name := gsub("\\(|\\)","", name)]
+fields[, name := gsub("\\/","_or_", name)]
+fields[, name := gsub(":","", name)]
+fields[, name := gsub(",","", name)]
+fields[, name := gsub("-","_", name)]
+
+b <- jsonlite::toJSON(fields)
+```
