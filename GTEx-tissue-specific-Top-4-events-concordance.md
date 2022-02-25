@@ -1254,17 +1254,17 @@ SELECT rna300.*,
        COALESCE(sj.avg_junc_count, 0) AS tissue_avg_junc_count,
        COALESCE(sj.max_junc_count, 0) AS tissue_max_junc_count,
        TO_BASE64(SHA1(rna300.splice_site_pos || '-' || rna300.tx_id || '-' || rna300.ss_type || '-' || `chr` || '-' || sj.TISSUE)) AS tissue_junction_key,
-       ROW_NUMBER() OVER (PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE ORDER BY COALESCE(sj.sample_count, 0) DESC) AS tissue_sample_count_rank,
-       COUNT(1) OVER (PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE) AS tissue_sample_count_max_rank
+       ROW_NUMBER() OVER (
+           PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE 
+           ORDER BY COALESCE(sj.sample_count, 0) DESC
+      ) AS tissue_sample_count_max_rank
   FROM `k-rna-340204.intropolis.300krna` rna300
 JOIN `k-rna-340204.intropolis.tissue_rna_sj_count_long` sj
   ON rna300.chromosome = sj.chromosome
   AND rna300.sj_start = sj.sj_start
   AND rna300.sj_end = sj.sj_end
   AND rna300.strand = sj.strand
- WHERE rna300.in_gtex = TRUE
-  AND rna300.canonical = 1
-  AND rna300.splicing_event_class != 'normal splicing';
+ WHERE rna300.in_gtex = TRUE;
 ```
 
 ## Prepare analysis tables
