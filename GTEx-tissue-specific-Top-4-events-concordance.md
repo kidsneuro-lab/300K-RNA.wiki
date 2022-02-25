@@ -1207,7 +1207,7 @@ SELECT SI.TISSUE,
        COUNT(*) AS sample_count
 FROM `k-rna-340204.intropolis.tmp_gtexv2_samples_unnest` SI
 JOIN `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest` JI
-USING(rail_id)
+ ON SI.rail_id = JI.rail_id
 GROUP BY SI.TISSUE, JI.chromosome, JI.sj_start, JI.sj_end, JI.strand;
 
 DROP TABLE `k-rna-340204.intropolis.tmp_gtexv2_samples_unnest`;
