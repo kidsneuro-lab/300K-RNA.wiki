@@ -1166,7 +1166,7 @@ CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_samples_unnest`
 CLUSTER BY
   rail_id
 AS
-SELECT GS.TISSUE, rail_id
+SELECT GS.TISSUE, CAST(rail_id AS STRING) AS rail_id
     FROM `k-rna-340204.intropolis.gtexv2_samples` GS, UNNEST(rail_id) as rail_id;
 
 CREATE TABLE `k-rna-340204.intropolis.tmp_gtexv2_junc_unnest_p1`
