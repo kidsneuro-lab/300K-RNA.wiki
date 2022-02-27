@@ -1257,7 +1257,10 @@ SELECT rna300.*,
        ROW_NUMBER() OVER (
            PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE 
            ORDER BY COALESCE(sj.sample_count, 0) DESC
-      ) AS tissue_sample_count_max_rank
+      ) AS tissue_junc_count_rank,
+      COUNT(1) OVER (
+           PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE
+      ) AS tissue_junc_count_max_rank,
   FROM `k-rna-340204.intropolis.300krna` rna300
 JOIN `k-rna-340204.intropolis.tissue_rna_sj_count_long` sj
   ON rna300.chromosome = sj.chromosome
