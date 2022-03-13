@@ -176,7 +176,7 @@ bq mk \
 ```
 
 ```sql
-CREATE TABLE `k-rna-340204.intropolis.agrf_junc`
+CREATE TABLE `k-rna-340204.intropolis.agrf_junc_unnest`
 CLUSTER BY
   chromosome, sj_start, sj_end
 AS
@@ -202,7 +202,31 @@ SELECT chromosome,
        mmap_junc_reads,
        overhang,
        sample_id
-  FROM `k-rna-340204.intropolis.agrf_junc_tmp`
+  FROM `k-rna-340204.intropolis.agrf_junc_tmp`;
+
+CREATE TABLE `k-rna-340204.intropolis.agrf_junc`
+CLUSTER BY
+  chromosome, sj_start, sj_end
+AS
+SELECT chromosome,
+       sj_start,
+       sj_end,
+       strand,
+       intron_motif,
+       annotated,
+       MIN(uniq_junc_reads) AS min_uniq_junc_reads,
+       AVG(uniq_junc_reads) AS avg_uniq_junc_reads,
+       MAX(uniq_junc_reads) AS max_uniq_junc_reads,
+       MIN(mmap_junc_reads) AS min_mmap_junc_reads,
+       AVG(mmap_junc_reads) AS avg_mmap_junc_reads,
+       MAX(mmap_junc_reads) AS max_mmap_junc_reads,
+       MIN(uniq_junc_reads + mmap_junc_reads) AS min_junc_reads,
+       AVG(uniq_junc_reads + mmap_junc_reads) AS avg_junc_reads,
+       MAX(uniq_junc_reads + mmap_junc_reads) AS max_junc_reads,
+       ARRAY_AGG(sample_id) AS sample_id,
+       COUNT(sample_id) AS sample_count
+  FROM `k-rna-340204.intropolis.agrf_junc_unnest`
+GROUP BY chromosome, sj_start, sj_end, strand, intron_motif, annotated;
 ```
 
 ```sql
