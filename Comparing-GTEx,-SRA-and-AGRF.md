@@ -167,6 +167,7 @@ Manually upload `combined_SJ.out.tab` to Google storage
   ]
 }
 ```
+</details>
 
 ```bash
 bq mk \
