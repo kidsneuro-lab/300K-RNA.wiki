@@ -1254,7 +1254,7 @@ SELECT rna300.*,
        COALESCE(sj.avg_junc_count, 0) AS tissue_avg_junc_count,
        COALESCE(sj.max_junc_count, 0) AS tissue_max_junc_count,
        TO_BASE64(SHA1(rna300.splice_site_pos || '-' || rna300.tx_id || '-' || rna300.ss_type || '-' || `chr` || '-' || sj.TISSUE)) AS tissue_junction_key,
-       DENSE_RANK() OVER (
+       ROW_NUMBER() OVER (
            PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE 
            ORDER BY COALESCE(sj.sample_count, 0) DESC,
                     COALESCE(sj.max_junc_count, 0) DESC, 
