@@ -12,4 +12,8 @@ A number of steps are involved in developing the 300k-RNA database
   
 3. The 300k-RNA data is then transformed into a normalised database structure using the steps below. This will result in a number of tables
   
-    [GTEx v2 postgresql data prep · kidsneuro-lab/300K-RNA Wiki · GitHub](https://github.com/kidsneuro-lab/300K-RNA/wiki/GTEx-v2-postgresql-data-prep)
+    [Prep 300k-RNA data in normalised format](https://github.com/kidsneuro-lab/300K-RNA/wiki/GTEx-v2-postgresql-data-prep#transforming-missplicing-data-to-normalised-format)
+
+4. The PostgreSQL schema to load the normalised data is specified here
+
+    [300k-RNA database schema](https://github.com/kidsneuro-lab/300K-RNA/wiki/GTEx-v2-postgresql-data-prep#postgresql-schema-prepare)
