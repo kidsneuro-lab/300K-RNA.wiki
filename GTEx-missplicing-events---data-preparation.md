@@ -1256,7 +1256,9 @@ SELECT rna300.*,
        TO_BASE64(SHA1(rna300.splice_site_pos || '-' || rna300.tx_id || '-' || rna300.ss_type || '-' || `chr` || '-' || sj.TISSUE)) AS tissue_junction_key,
        DENSE_RANK() OVER (
            PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE 
-           ORDER BY COALESCE(sj.sample_count, 0) DESC, COALESCE(sj.max_junc_count, 0)
+           ORDER BY COALESCE(sj.sample_count, 0) DESC,
+                    COALESCE(sj.max_junc_count, 0) DESC, 
+                    (CASE WHEN splicing_event_class = 'donor' THEN donor_pos ELSE acceptor_pos END) ASC
       ) AS tissue_junc_count_rank,
       COUNT(1) OVER (
            PARTITION BY rna300.splice_site_pos, rna300.tx_id, rna300.ss_type, `chr`, sj.TISSUE
