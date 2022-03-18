@@ -12,9 +12,9 @@
 CREATE TABLE `k-rna-340204.missplicing_db.missplicing_stats`
 AS
 SELECT ROW_NUMBER() OVER() AS misspl_stat_id,
-       RANK() OVER (ORDER BY tx_id, assembly) AS transcript_id,
-       RANK() OVER (ORDER BY tx_id, assembly, exon_no) AS exon_id,
-       RANK() OVER (ORDER BY tx_id, exon_no, splice_site_pos, ss_type, assembly) AS ss_id,
+       RANK() OVER (ORDER BY gene_name, tx_id, assembly) AS transcript_id,
+       RANK() OVER (ORDER BY gene_name, tx_id, assembly, exon_no) AS exon_id,
+       RANK() OVER (ORDER BY gene_name, tx_id, exon_no, splice_site_pos, ss_type, assembly) AS ss_id,
        RANK() OVER (ORDER BY assembly, chromosome, donor_pos, acceptor_pos) AS misspl_event_id,
        splicing_event_class,
        event_rank,
