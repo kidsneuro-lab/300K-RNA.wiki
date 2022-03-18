@@ -151,7 +151,7 @@ CREATE TABLE misspl_app.ref_tx (
     transcript_type varchar NOT NULL,
     assembly varchar NOT NULL,
     CONSTRAINT ref_tx_pk PRIMARY KEY (transcript_id),
-    CONSTRAINT ref_tx_un_1 UNIQUE (tx_id, assembly)
+    CONSTRAINT ref_tx_un_1 UNIQUE (gene_name, tx_id, assembly)
 );
 
 CREATE TABLE misspl_app.ref_exons (
