@@ -353,3 +353,147 @@ WHERE misspl_event_id  IN (SELECT misspl_event_id
 FROM `k-rna-340204`.missplicing_db.missplicing_stats
 WHERE transcript_id  IN (SELECT transcript_id FROM `k-rna-340204`.missplicing_db.ref_tx WHERE gene_name IN ('DMD','EMD')));
 ```
+
+# Export data from Bigquery to Google cloud
+
+```bash
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.missplicing_stats \
+"gs://db_300k/missplicing_stats_*.tsv.gz"
+
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.ref_exons \
+gs://db_300k/ref_exons.tsv.gz
+
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.ref_missplicing_event \
+gs://db_300k/ref_missplicing_event.tsv.gz
+
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.ref_splice_sites \
+gs://db_300k/ref_splice_sites.tsv.gz
+
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.ref_tissues \
+gs://db_300k/ref_tissues.tsv.gz
+
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.ref_tx \
+gs://db_300k/ref_tx.tsv.gz
+
+bq extract --location=us-east1 \
+--compression GZIP \
+--noprint_header \
+--destination_format CSV \
+--field_delimiter "\t" \
+k-rna-340204:missplicing_db.tissue_missplicing_stats \
+"gs://db_300k/tissue_missplicing_stats_*.tsv.gz"
+```
+
+# Import data into PostgreSQL
+
+```bash
+gcloud sql import csv \
+  knc-missplicing-db2 \
+  gs://db_300k/ref_tissues.tsv.gz \
+  --database=missplicing \
+  --table=misspl_app.ref_tissues \
+  --user=misspl_owner \
+  --fields-terminated-by="09"
+
+gcloud sql import csv \
+  knc-missplicing-db2 \
+  gs://db_300k/ref_tx.tsv.gz \
+  --database=missplicing \
+  --table=misspl_app.ref_tx \
+  --user=misspl_owner \
+  --fields-terminated-by="09"
+
+gcloud sql import csv \
+  knc-missplicing-db2 \
+  gs://db_300k/ref_exons.tsv.gz \
+  --database=missplicing \
+  --table=misspl_app.ref_exons \
+  --user=misspl_owner \
+  --fields-terminated-by="09"
+
+gcloud sql import csv \
+  knc-missplicing-db2 \
+  gs://db_300k/ref_splice_sites.tsv.gz \
+  --database=missplicing \
+  --table=misspl_app.ref_splice_sites \
+  --user=misspl_owner \
+  --fields-terminated-by="09"
+
+gcloud sql import csv \
+  knc-missplicing-db2 \
+  "gs://db_300k/ref_missplicing_event.tsv.gz" \
+  --database=missplicing \
+  --table=misspl_app.ref_missplicing_event \
+  --user=misspl_owner \
+  --fields-terminated-by="09"
+
+gcloud sql import csv \
+  knc-missplicing-db2 \
+  "gs://db_300k/missplicing_stats_000000000000.tsv.gz" \
+  --database=missplicing \
+  --table=misspl_app.missplicing_stats \
+  --user=misspl_owner \
+  --fields-terminated-by="09" \
+  --async
+```
+
+```shell
+#!/bin/sh
+
+for GCF_FILE in `gsutil ls "gs://db_300k/missplicing_stats*"`; do
+    echo Loading ${GCF_FILE}
+
+    gcloud sql import csv \
+      knc-missplicing-db2 \
+      "${GCF_FILE}" \
+      --database=missplicing \
+      --table=misspl_app.missplicing_stats \
+      --user=misspl_owner \
+      --fields-terminated-by="09" \
+      --quiet
+done
+
+for GCF_FILE in `gsutil ls "gs://db_300k/tissue_missplicing_stats*"`; do
+    echo Loading ${GCF_FILE}
+
+    gcloud sql import csv \
+      knc-missplicing-db2 \
+      "${GCF_FILE}" \
+      --database=missplicing \
+      --table=misspl_app.tissue_missplicing_stats \
+      --user=misspl_owner \
+      --fields-terminated-by="09" \
+      --quiet \
+      --async
+done
+```
