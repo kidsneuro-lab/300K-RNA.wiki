@@ -202,14 +202,15 @@ CREATE TABLE misspl_app.missplicing_stats (
     min_junc_count int4,
     avg_junc_count float,
     med_junc_count float,
-    max_junc_count int4,
-    CONSTRAINT ref_ms_pk PRIMARY KEY (misspl_stat_id),
-    CONSTRAINT ref_ms_fk_1 FOREIGN KEY (transcript_id) REFERENCES misspl_app.ref_tx(transcript_id) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT ref_ms_fk_2 FOREIGN KEY (exon_id) REFERENCES misspl_app.ref_exons(exon_id) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT ref_ms_fk_3 FOREIGN KEY (ss_id) REFERENCES misspl_app.ref_splice_sites(ss_id) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT ref_ms_fk_4 FOREIGN KEY (misspl_event_id) REFERENCES misspl_app.ref_missplicing_event(misspl_event_id) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT ref_ms_un_1 UNIQUE (transcript_id, exon_id, ss_id, misspl_event_id)
+    max_junc_count int4
 );
+
+ALTER TABLE misspl_app.missplicing_stats ADD CONSTRAINT ref_ms_pk PRIMARY KEY (misspl_stat_id);
+ALTER TABLE misspl_app.missplicing_stats ADD CONSTRAINT ref_ms_fk_1 FOREIGN KEY (transcript_id) REFERENCES misspl_app.ref_tx(transcript_id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE misspl_app.missplicing_stats ADD CONSTRAINT ref_ms_fk_2 FOREIGN KEY (exon_id) REFERENCES misspl_app.ref_exons(exon_id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE misspl_app.missplicing_stats ADD CONSTRAINT ref_ms_fk_3 FOREIGN KEY (ss_id) REFERENCES misspl_app.ref_splice_sites(ss_id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE misspl_app.missplicing_stats ADD CONSTRAINT ref_ms_fk_4 FOREIGN KEY (misspl_event_id) REFERENCES misspl_app.ref_missplicing_event(misspl_event_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
 
 CREATE TABLE misspl_app.ref_tissues (
     tissue_id SERIAL4 NOT NULL,
@@ -229,11 +230,14 @@ CREATE TABLE misspl_app.tissue_missplicing_stats (
     tissue_sample_count int4 NOT NULL,
     min_junc_count int4 NOT NULL,
     avg_junc_count float NOT NULL,
-    max_junc_count int4 NOT NULL,
-    CONSTRAINT ref_tms_pk PRIMARY KEY (tissue_misspl_stat_id),
-    CONSTRAINT ref_tms_fk_1 FOREIGN KEY (misspl_stat_id) REFERENCES misspl_app.missplicing_stats(misspl_stat_id) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT ref_tms_fk_2 FOREIGN KEY (tissue_id) REFERENCES misspl_app.ref_tissues(tissue_id) ON DELETE CASCADE ON UPDATE CASCADE
+    max_junc_count int4 NOT NULL
 );
+
+ALTER TABLE misspl_app.tissue_missplicing_stats ADD CONSTRAINT ref_tms_pk PRIMARY KEY (tissue_misspl_stat_id);
+ALTER TABLE misspl_app.tissue_missplicing_stats ADD CONSTRAINT ref_tms_fk_1 FOREIGN KEY (misspl_stat_id) REFERENCES misspl_app.missplicing_stats(misspl_stat_id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE misspl_app.tissue_missplicing_stats ADD CONSTRAINT ref_tms_fk_2 FOREIGN KEY (tissue_id) REFERENCES misspl_app.ref_tissues(tissue_id) ON DELETE CASCADE ON UPDATE CASCADE;
+
+
 
 
 CREATE TABLE misspl_app.misspl_events_300k_hg38_tx (
