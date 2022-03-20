@@ -236,9 +236,7 @@ CREATE TABLE misspl_app.tissue_missplicing_stats (
 ALTER TABLE misspl_app.tissue_missplicing_stats ADD CONSTRAINT ref_tms_pk PRIMARY KEY (tissue_misspl_stat_id);
 ALTER TABLE misspl_app.tissue_missplicing_stats ADD CONSTRAINT ref_tms_fk_1 FOREIGN KEY (misspl_stat_id) REFERENCES misspl_app.missplicing_stats(misspl_stat_id) ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE misspl_app.tissue_missplicing_stats ADD CONSTRAINT ref_tms_fk_2 FOREIGN KEY (tissue_id) REFERENCES misspl_app.ref_tissues(tissue_id) ON DELETE CASCADE ON UPDATE CASCADE;
-
-
-
+CREATE INDEX tissue_missplicing_stats_misspl_stat_id_idx ON misspl_app.tissue_missplicing_stats USING btree (misspl_stat_id);
 
 CREATE TABLE misspl_app.misspl_events_300k_hg38_tx (
     gene_tx_id int4 NOT NULL GENERATED ALWAYS AS IDENTITY,
